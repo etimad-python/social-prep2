@@ -1,0 +1,290 @@
+import streamlit as st
+import importlib
+
+# 1. إعدادات الصفحة والألوان المبهجة
+st.set_page_config(
+    page_title="منصة الأستاذة اعتماد السيد أحمد متولي - 2 إعدادي",
+    page_icon="🌟",
+    layout="centered"
+)
+
+# 2. قراءة الأكواد السرية من Streamlit Secrets بأمان
+try:
+    VALID_CODES = {code.strip().upper() for code in st.secrets["valid_codes"]}
+except Exception:
+    # أكواد احتياطية للتشغيل المحلي على جهازك قبل النشر
+    VALID_CODES = {"ETEMAD101", "PREP2_2026"}
+
+# 3. تنسيقات الألوان والخطوط العربية (RTL)
+st.markdown("""
+    <style>
+    @import url('https://googleapis.com');
+    
+    html, body, [class*="css"] {
+        font-family: 'Cairo', sans-serif;
+        direction: rtl;
+        text-align: right;
+    }
+    
+    /* خلفية مبهجة ناعمة */
+    .stApp {
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4efe9 100%);
+    }
+    
+    /* ترويسة المنصة الرسمية */
+    .brand-banner {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: #ffffff;
+        padding: 25px 20px;
+        border-radius: 16px;
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(30, 60, 114, 0.25);
+        margin-bottom: 20px;
+        border-bottom: 5px solid #ffb300;
+    }
+
+    .brand-title {
+        font-size: 26px;
+        font-weight: 800;
+        color: #ffca28;
+        margin-bottom: 8px;
+    }
+
+    .brand-info {
+        font-size: 18px;
+        font-weight: 600;
+        background-color: rgba(255, 255, 255, 0.12);
+        padding: 10px 15px;
+        border-radius: 10px;
+        display: inline-block;
+        margin-top: 8px;
+    }
+
+    /* ترويسة عنوان الدرس */
+    .main-header {
+        background: linear-gradient(90deg, #00b09b 0%, #96c93d 100%);
+        color: white;
+        padding: 18px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0, 176, 155, 0.3);
+        margin-bottom: 25px;
+    }
+    
+    /* بطاقة الشريحة التعليمية */
+    .slide-card {
+        background-color: #ffffff;
+        border-right: 6px solid #ff9800;
+        border-top: 2px solid #ffe0b2;
+        padding: 22px;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        margin-bottom: 18px;
+    }
+    
+    .slide-title {
+        color: #e65100;
+        font-size: 22px;
+        font-weight: 800;
+        margin-bottom: 12px;
+    }
+
+    /* مربع سؤال الاختيار من متعدد */
+    .question-box {
+        background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+        border-right: 6px solid #1976d2;
+        padding: 16px 20px;
+        border-radius: 10px;
+        margin-top: 15px;
+        margin-bottom: 10px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #0d47a1;
+        box-shadow: 0 2px 6px rgba(25, 118, 210, 0.15);
+    }
+
+    /* مربع السؤال المقالي */
+    .essay-box {
+        background-color: #fff3e0;
+        border-right: 6px solid #fb8c00;
+        padding: 14px 18px;
+        border-radius: 10px;
+        margin-top: 15px;
+        margin-bottom: 8px;
+        font-size: 17px;
+        font-weight: 700;
+        color: #e65100;
+    }
+
+    /* بطاقة حل أسئلة الكتاب المدرسي */
+    .book-box {
+        background-color: #f3e5f5;
+        border-right: 6px solid #8e24aa;
+        padding: 15px 18px;
+        border-radius: 10px;
+        margin-top: 12px;
+        margin-bottom: 12px;
+        color: #4a148c;
+    }
+
+    div[role="radiogroup"] {
+        direction: rtl;
+        text-align: right;
+        background-color: #ffffff;
+        padding: 12px 18px;
+        border-radius: 10px;
+        border: 1px solid #e0e0e0;
+    }
+    </style>
+""", unsafe_allow_html=True)
+
+# 4. ترويسة المنصة الثابتة في بداية الصفحة دائماً
+st.markdown("""
+<div class="brand-banner">
+    <div class="brand-title">🌟 منصة الأستاذة / اعتماد السيد أحمد متولي 🌟</div>
+    <div style="font-size: 17px; margin-bottom: 6px;">للدراسات الاجتماعية - الصف الثاني الإعدادي (الترم الأول)</div>
+    <div class="brand-info">
+        📞 للاشتراك والشحن وتفعيل الكود: <strong>01227125491</strong> &nbsp;|&nbsp; 💰 قيمة الاشتراك: <strong>150 جنيه</strong>
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+# 5. إدارة حالة تسجيل الدخول بالكود السري
+if "authenticated" not in st.session_state:
+    st.session_state.authenticated = False
+
+if not st.session_state.authenticated:
+    st.markdown("### 🔐 تسجيل دخول الطلاب المشتركين")
+    st.info("أدخل **الكود السري** الخاص بك لفتح جميع شرائح المنهج، الاختبارات التفاعلية، وحل أسئلة الكتاب المدرسي.")
+    
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        entered_code = st.text_input("اكتب كود الاشتراك هنا:", type="password", placeholder="أدخل الكود المكون من حروف وأرقام...")
+    with col2:
+        st.write("")
+        st.write("")
+        login_btn = st.button("🚀 دخول المنصة", use_container_width=True)
+        
+    if login_btn:
+        if entered_code.strip().upper() in VALID_CODES:
+            st.session_state.authenticated = True
+            st.session_state.user_code = entered_code.strip().upper()
+            st.rerun()
+        else:
+            st.error("❌ الكود غير صحيح! تأكد من كتابة الكود بشكل صحيح أو تواصل على رقم **01227125491** للاشتراك والحصول على كودك.")
+            
+    st.stop()
+
+# ==========================================================
+# المحتوى التعليمي (يظهر فقط بعد إدخال الكود الصحيح)
+# ==========================================================
+
+CURRICULUM = {
+    "الوحدة الأولى: الملامح الطبيعية لقارتي آسيا وأوروبا": {
+        "الدرس 1: موقع ومظاهر سطح قارتي آسيا وأوروبا": "u1_lesson1",
+        "الدرس 2: المعادن ومصادر الطاقة في قارتي آسيا وأوروبا": "u1_lesson2",
+    },
+    "الوحدة الثانية: الحضارات القديمة في قارة آسيا وعلاقتها بمصر": {
+        "الدرس 1: نماذج للحضارات القديمة بالشرق الأدنى": "u2_lesson1",
+        "الدرس 2: نماذج لحضارات بلاد اليمن القديم": "u2_lesson2",
+        "الدرس 3: نماذج للحضارات القديمة بالشرق الأقصى": "u2_lesson3",
+        "الدرس 4: الحضارة الإسلامية": "u2_lesson4",
+    },
+    "الوحدة الثالثة: النُّظم البيئية في قارتي آسيا وأوروبا": {
+        "الدرس 1: نُظُم الغابات في قارتي آسيا وأوروبا": "u3_lesson1",
+        "الدرس 2: نُظُم الحشائش ونُظُم الصحاري": "u3_lesson2",
+        "الدرس 3: النُّظم البيئية المائية في قارتي آسيا وأوروبا": "u3_lesson3",
+    },
+    "الوحدة الرابعة: الحضارات القديمة في قارة أوروبا وعلاقتها بمصر": {
+        "الدرس 1: الحضارة اليونانية": "u4_lesson1",
+        "الدرس 2: الحضارة الرومانية": "u4_lesson2",
+    }
+}
+
+# القائمة الجانبية
+st.sidebar.markdown("## 🌟 منصة أ/ اعتماد السيد")
+st.sidebar.success(f"✅ حساب مُفعّل (كود: {st.session_state.user_code})")
+if st.sidebar.button("🚪 تسجيل الخروج"):
+    st.session_state.authenticated = False
+    st.rerun()
+
+st.sidebar.divider()
+
+section = st.sidebar.radio(
+    "اختر وجهتك التعليمية:",
+    ["📖 شرح الدروس واختباراتها", "🏆 مراجعة ليلة الامتحان (اختبارات شاملة)"]
+)
+
+# دالة عرض الاختبار التفاعلي
+def render_quiz(mcq_list, essay_list, prefix=""):
+    st.markdown("### 📝 أولاً: أسئلة الاختيار من متعدد")
+    st.caption("اختر الإجابة الصحيحة من الاختيارات أسفل كل سؤال:")
+    
+    for idx, q in enumerate(mcq_list):
+        st.markdown(f'<div class="question-box">س{idx+1}: {q["question"]}</div>', unsafe_allow_html=True)
+        
+        user_choice = st.radio(
+            "الاختيارات:",
+            q["options"],
+            index=None,
+            key=f"{prefix}_mcq_{idx}",
+            label_visibility="collapsed"
+        )
+        
+        if user_choice is not None:
+            if user_choice == q["answer"]:
+                st.success("🎉 ممتاز يا بطل! إجابة صحيحة 100% 🌟")
+                st.balloons()
+            else:
+                st.error(f"❌ إجابة غير صحيحة. الإجابة الصحيحة هي: **{q['answer']}**")
+                
+    if essay_list:
+        st.divider()
+        st.markdown("### ✍️ ثانياً: الأسئلة المقالية بإجاباتها النموذجية")
+        for idx, eq in enumerate(essay_list):
+            st.markdown(f'<div class="essay-box">س{idx+1}: {eq["question"]}</div>', unsafe_allow_html=True)
+            with st.expander("💡 اضغط هنا لمشاهدة الإجابة النموذجية"):
+                st.info(eq["answer"])
+
+# عرض المحتوى حسب القسم المختار
+if section == "📖 شرح الدروس واختباراتها":
+    selected_unit = st.sidebar.selectbox("اختر الوحدة:", list(CURRICULUM.keys()))
+    lessons_in_unit = CURRICULUM[selected_unit]
+    selected_lesson_title = st.sidebar.selectbox("اختر الدرس:", list(lessons_in_unit.keys()))
+    module_name = lessons_in_unit[selected_lesson_title]
+    
+    st.markdown(f'<div class="main-header"><h2>{selected_lesson_title}</h2><p>{selected_unit}</p></div>', unsafe_allow_html=True)
+    
+    try:
+        lesson_module = importlib.import_module(module_name)
+        lesson_data = lesson_module.DATA
+        
+        tab_slides, tab_quiz, tab_book = st.tabs([
+            "🖥️ شرائح الدرس (نقاط مركزة)",
+            "🎯 اختبار شامل على الدرس",
+            "📘 حل أسئلة الكتاب المدرسي"
+        ])
+        
+        with tab_slides:
+            slides = lesson_data["slides"]
+            slide_titles = [f"شريحة {i+1}: {s['title']}" for i, s in enumerate(slides)]
+            
+            col1, col2 = st.columns([3, 1])
+            with col1:
+                selected_slide_idx = st.selectbox("اختر الشريحة:", range(len(slides)), format_func=lambda x: slide_titles[x])
+            with col2:
+                st.metric("إجمالي الشرائح", f"{selected_slide_idx + 1} / {len(slides)}")
+                
+            current_slide = slides[selected_slide_idx]
+            
+            points_html = "".join([f"<li style='margin-bottom: 10px; font-size: 17px;'>{p}</li>" for p in current_slide["points"]])
+            st.markdown(f"""
+            <div class="slide-card">
+                <div class="slide-title">📌 {current_slide['title']}</div>
+                <ul style="padding-right: 20px; color: #2c3e50;">
+                    {points_html}
+                </ul>
+            </div>
+            """, unsafe_allow_html=True)
+            
+        with tab_quiz:
