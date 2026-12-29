@@ -286,9 +286,8 @@ if section == "📖 شرح الدروس واختباراتها":
                 </ul>
             </div>
             """, unsafe_allow_html=True)
-            
-        with tab_quiz:
-        render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
+            with tab_quiz:
+            render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
             
         with tab_book:
             st.markdown("### 📘 حل أسئلة الكتاب المدرسي")
@@ -313,3 +312,4 @@ elif section == "🏆 مراجعة ليلة الامتحان (اختبارات �
         render_quiz(exams[selected_exam]["mcq"], exams[selected_exam]["essay"], prefix=selected_exam)
     except ModuleNotFoundError:
         st.warning("🚧 جاري تجهيز ملف الاختبارات الشاملة (`final_exams.py`).")
+           
