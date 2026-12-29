@@ -134,6 +134,14 @@ st.markdown("""
         padding: 12px 18px;
         border-radius: 10px;
         border: 1px solid #e0e0e0;
+        }
+        div[role="radiogroup"] label, div[role="radiogroup"] p {
+        color: #1a1a1a !important;
+        font-weight: 600 !important;
+        font-size: 16px !important;
+    }
+    h1, h2, h3, h4, p, span {
+        color: #1a1a1a;
     }
     </style>
 """, unsafe_allow_html=True)
