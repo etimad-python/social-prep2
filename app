@@ -288,3 +288,28 @@ if section == "📖 شرح الدروس واختباراتها":
             """, unsafe_allow_html=True)
             
         with tab_quiz:
+        render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
+            
+        with tab_book:
+            st.markdown("### 📘 حل أسئلة الكتاب المدرسي")
+            if "book_solutions" in lesson_data:
+                for sec in lesson_data["book_solutions"]:
+                    st.markdown(f'<div class="book-box"><h4>🔹 {sec["section_title"]}</h4></div>', unsafe_allow_html=True)
+                    for item in sec["items"]:
+                        st.markdown(f"**السؤال:** {item['q']}")
+                        st.success(f"**الإجابة:** {item['a']}")
+            else:
+                st.info("لا توجد أسئلة كتاب مدرسي مضافة لهذا الدرس بعد.")
+            
+    except ModuleNotFoundError:
+        st.warning(f"🚧 جاري تجهيز ملف هذا الدرس (`{module_name}.py`). أضف الملف في مجلد المشروع ليظهر هنا فوراً!")
+
+elif section == "🏆 مراجعة ليلة الامتحان (اختبارات شاملة)":
+    st.markdown('<div class="main-header"><h2>🏆 مراجعة ليلة الامتحان</h2><p>اختبارات شاملة على جميع وحدات المنهج</p></div>', unsafe_allow_html=True)
+    try:
+        exams_module = importlib.import_module("final_exams")
+        exams = exams_module.EXAMS
+        selected_exam = st.selectbox("اختر النموذج الاسترشادي:", list(exams.keys()))
+        render_quiz(exams[selected_exam]["mcq"], exams[selected_exam]["essay"], prefix=selected_exam)
+    except ModuleNotFoundError:
+        st.warning("🚧 جاري تجهيز ملف الاختبارات الشاملة (`final_exams.py`).")
