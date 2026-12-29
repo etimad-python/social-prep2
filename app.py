@@ -287,7 +287,7 @@ if section == "📖 شرح الدروس واختباراتها":
             </div>
             """, unsafe_allow_html=True)
             with tab_quiz:
-            render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
+                render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
             
         with tab_book:
             st.markdown("### 📘 حل أسئلة الكتاب المدرسي")
