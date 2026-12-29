@@ -141,7 +141,10 @@ st.markdown("""
         font-size: 16px !important;
     }
     h1, h2, h3, h4, p, span {
-        color: #1a1a1a;
+        color: #1a1a1a;}
+        div[data-testid="stAlert"] p, div[data-testid="stAlert"] span, div[data-testid="stAlert"] strong {
+        color: #ffffff !important;
+        font-size: 17px !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -238,13 +241,18 @@ def render_quiz(mcq_list, essay_list, prefix=""):
             key=f"{prefix}_mcq_{idx}",
             label_visibility="collapsed"
         )
-        
         if user_choice is not None:
+            prev_choice = st.session_state.get(f"prev_{prefix}_mcq_{idx}")
+            st.session_state[f"prev_{prefix}_mcq_{idx}"] = user_choice
+            
             if user_choice == q["answer"]:
                 st.success("🎉 ممتاز يا بطل! إجابة صحيحة 100% 🌟")
-                st.balloons()
+                if prev_choice != user_choice:
+                    st.balloons()
             else:
                 st.error(f"❌ إجابة غير صحيحة. الإجابة الصحيحة هي: **{q['answer']}**")
+                if prev_choice != user_choice:
+                    st.toast("💡 ركّز يا بطل! راجع الإجابة الصحيحة وحاول في السؤال القادم", icon="🎯")
                 
     if essay_list:
         st.divider()
