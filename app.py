@@ -1,5 +1,6 @@
 import streamlit as st
 import importlib
+import pandas as pd
 
 # 1. إعدادات الصفحة والألوان المبهجة
 st.set_page_config(
@@ -8,12 +9,18 @@ st.set_page_config(
     layout="centered"
 )
 
-# 2. قراءة الأكواد السرية من Streamlit Secrets بأمان
+# 2. رابط ملف التحكم (Google Sheets CSV) - ضعي الرابط الذي نسختيه هنا
+SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTf6apkjNxjeLVI4SSxIWvN1QhwM_DOqPGpsLv2X66F3wuv7NLE7soJP7pcuq-sIm_raExHIns9IP9F/pub?output=csv"
+
+@st.cache_data(ttl=60)
+def load_students_data():
+    return pd.read_csv(SHEET_CSV_URL, dtype=str)
+
+# أكواد احتياطية للأمان
 try:
-    VALID_CODES = {code.strip().upper() for code in st.secrets["valid_codes"]}
+    BACKUP_CODES = {code.strip().upper() for code in st.secrets["valid_codes"]}
 except Exception:
-    # أكواد احتياطية للتشغيل المحلي على جهازك قبل النشر
-    VALID_CODES = {"ETEMAD101", "PREP2_2026"}
+    BACKUP_CODES = {"ETEMAD101", "PREP2_2026"}
 
 # 3. تنسيقات الألوان والخطوط العربية (RTL)
 st.markdown("""
@@ -26,12 +33,10 @@ st.markdown("""
         text-align: right;
     }
     
-    /* خلفية مبهجة ناعمة */
     .stApp {
         background: linear-gradient(135deg, #f5f7fa 0%, #e4efe9 100%);
     }
     
-    /* ترويسة المنصة الرسمية */
     .brand-banner {
         background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
         color: #ffffff;
@@ -60,7 +65,6 @@ st.markdown("""
         margin-top: 8px;
     }
 
-    /* ترويسة عنوان الدرس */
     .main-header {
         background: linear-gradient(90deg, #00b09b 0%, #96c93d 100%);
         color: white;
@@ -71,7 +75,6 @@ st.markdown("""
         margin-bottom: 25px;
     }
     
-    /* بطاقة الشريحة التعليمية */
     .slide-card {
         background-color: #ffffff;
         border-right: 6px solid #ff9800;
@@ -89,7 +92,6 @@ st.markdown("""
         margin-bottom: 12px;
     }
 
-    /* مربع سؤال الاختيار من متعدد */
     .question-box {
         background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
         border-right: 6px solid #1976d2;
@@ -103,7 +105,6 @@ st.markdown("""
         box-shadow: 0 2px 6px rgba(25, 118, 210, 0.15);
     }
 
-    /* مربع السؤال المقالي */
     .essay-box {
         background-color: #fff3e0;
         border-right: 6px solid #fb8c00;
@@ -116,7 +117,6 @@ st.markdown("""
         color: #e65100;
     }
 
-    /* بطاقة حل أسئلة الكتاب المدرسي */
     .book-box {
         background-color: #f3e5f5;
         border-right: 6px solid #8e24aa;
@@ -134,15 +134,16 @@ st.markdown("""
         padding: 12px 18px;
         border-radius: 10px;
         border: 1px solid #e0e0e0;
-        }
-        div[role="radiogroup"] label, div[role="radiogroup"] p {
+    }
+    div[role="radiogroup"] label, div[role="radiogroup"] p {
         color: #1a1a1a !important;
         font-weight: 600 !important;
         font-size: 16px !important;
     }
     h1, h2, h3, h4, p, span {
-        color: #1a1a1a;}
-        div[data-testid="stAlert"] p, div[data-testid="stAlert"] span, div[data-testid="stAlert"] strong {
+        color: #1a1a1a;
+    }
+    div[data-testid="stAlert"] p, div[data-testid="stAlert"] span, div[data-testid="stAlert"] strong {
         color: #ffffff !important;
         font-size: 17px !important;
     }
@@ -159,14 +160,13 @@ st.markdown("""
     </div>
 </div>
 """, unsafe_allow_html=True)
-
-# 5. إدارة حالة تسجيل الدخول بالكود السري
+# 5. إدارة حالة تسجيل الدخول بالكود السري + Google Sheets
 if "authenticated" not in st.session_state:
     st.session_state.authenticated = False
 
 if not st.session_state.authenticated:
     st.markdown("### 🔐 تسجيل دخول الطلاب المشتركين")
-    st.info("أدخل **الكود السري** الخاص بك لفتح جميع شرائح المنهج، الاختبارات التفاعلية، وحل أسئلة الكتاب المدرسي.")
+    st.info("أدخل **الكود السري** الخاص بك لفتح الحصص المباشرة، شرائح المنهج، والاختبارات التفاعلية.")
     
     col1, col2 = st.columns([3, 1])
     with col1:
@@ -177,19 +177,55 @@ if not st.session_state.authenticated:
         login_btn = st.button("🚀 دخول المنصة", use_container_width=True)
         
     if login_btn:
-        if entered_code.strip().upper() in VALID_CODES:
+        clean_code = entered_code.strip().upper()
+        found_in_sheet = False
+        
+        if SHEET_CSV_URL.startswith("http"):
+            try:
+                df = load_students_data()
+                df['code'] = df['code'].str.strip().str.upper()
+                df['status'] = df['status'].str.strip().str.lower()
+                
+                student = df[(df['code'] == clean_code) & (df['status'] == 'active')]
+                if not student.empty:
+                    st.session_state.authenticated = True
+                    st.session_state.user_code = clean_code
+                    st.session_state.student_name = student.iloc[0].get('name', 'طالب مجتهد')
+                    st.session_state.zoom_link = student.iloc[0].get('zoom_link', '')
+                    st.session_state.zoom_time = student.iloc[0].get('zoom_time', 'يُحدد قريباً')
+                    found_in_sheet = True
+                    st.rerun()
+            except Exception:
+                pass
+        
+        if not found_in_sheet and clean_code in BACKUP_CODES:
             st.session_state.authenticated = True
-            st.session_state.user_code = entered_code.strip().upper()
+            st.session_state.user_code = clean_code
+            st.session_state.student_name = "طالب مشترك"
+            st.session_state.zoom_link = ""
+            st.session_state.zoom_time = "راجع جدول الحصص"
             st.rerun()
-        else:
-            st.error("❌ الكود غير صحيح! تأكد من كتابة الكود بشكل صحيح أو تواصل على رقم **01227125491** للاشتراك والحصول على كودك.")
+        elif not found_in_sheet:
+            st.error("❌ الكود غير صحيح أو اشتراكك منتهي! تواصل على رقم **01227125491** للاشتراك أو تجديد الكود.")
             
     st.stop()
 
-# ==========================================================
-# المحتوى التعليمي (يظهر فقط بعد إدخال الكود الصحيح)
-# ==========================================================
+# قسم حصص الشرح المباشر (Zoom)
+st.success(f"🌟 أهلاً بك يا بطل: **{st.session_state.get('student_name', 'طالبنا المتميز')}**")
 
+with st.expander("🎥 حصص الشرح المباشر التفاعلية (Zoom)", expanded=True):
+    zoom_time = st.session_state.get('zoom_time', 'يُحدد قريباً')
+    zoom_link = str(st.session_state.get('zoom_link', '')).strip()
+    
+    st.info(f"📅 **موعد الحصة المباشرة القادمة:** {zoom_time}")
+    if zoom_link.startswith("http"):
+        st.link_button("📹 اضغط هنا للدخول إلى حصة زووم الآن", zoom_link, use_container_width=True)
+    else:
+        st.warning("⏳ سيتم تفعيل زرار الدخول المباشر للحصة قبل الموعد بـ 10 دقائق.")
+
+st.divider()
+
+# المحتوى التعليمي
 CURRICULUM = {
     "الوحدة الأولى: الملامح الطبيعية لقارتي آسيا وأوروبا": {
         "الدرس 1: موقع ومظاهر سطح قارتي آسيا وأوروبا": "u1_lesson1",
@@ -212,9 +248,8 @@ CURRICULUM = {
     }
 }
 
-# القائمة الجانبية
 st.sidebar.markdown("## 🌟 منصة أ/ اعتماد السيد")
-st.sidebar.success(f"✅ حساب مُفعّل (كود: {st.session_state.user_code})")
+st.sidebar.success(f"✅ حساب مُفعّل ({st.session_state.get('student_name', '')})")
 if st.sidebar.button("🚪 تسجيل الخروج"):
     st.session_state.authenticated = False
     st.rerun()
@@ -226,7 +261,6 @@ section = st.sidebar.radio(
     ["📖 شرح الدروس واختباراتها", "🏆 مراجعة ليلة الامتحان (اختبارات شاملة)"]
 )
 
-# دالة عرض الاختبار التفاعلي
 def render_quiz(mcq_list, essay_list, prefix=""):
     st.markdown("### 📝 أولاً: أسئلة الاختيار من متعدد")
     st.caption("اختر الإجابة الصحيحة من الاختيارات أسفل كل سؤال:")
@@ -262,7 +296,6 @@ def render_quiz(mcq_list, essay_list, prefix=""):
             with st.expander("💡 اضغط هنا لمشاهدة الإجابة النموذجية"):
                 st.info(eq["answer"])
 
-# عرض المحتوى حسب القسم المختار
 if section == "📖 شرح الدروس واختباراتها":
     selected_unit = st.sidebar.selectbox("اختر الوحدة:", list(CURRICULUM.keys()))
     lessons_in_unit = CURRICULUM[selected_unit]
@@ -302,8 +335,8 @@ if section == "📖 شرح الدروس واختباراتها":
                 </ul>
             </div>
             """, unsafe_allow_html=True)
-            with tab_quiz:
-                render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
+        with tab_quiz:
+            render_quiz(lesson_data["mcq"], lesson_data["essay"], prefix=module_name)
             
         with tab_book:
             st.markdown("### 📘 حل أسئلة الكتاب المدرسي")
@@ -328,4 +361,3 @@ elif section == "🏆 مراجعة ليلة الامتحان (اختبارات �
         render_quiz(exams[selected_exam]["mcq"], exams[selected_exam]["essay"], prefix=selected_exam)
     except ModuleNotFoundError:
         st.warning("🚧 جاري تجهيز ملف الاختبارات الشاملة (`final_exams.py`).")
-           
