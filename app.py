@@ -212,16 +212,23 @@ if not st.session_state.authenticated:
 
 # قسم حصص الشرح المباشر (Zoom)
 st.success(f"🌟 أهلاً بك يا بطل: **{st.session_state.get('student_name', 'طالبنا المتميز')}**")
+zoom_time = st.session_state.get('zoom_time', 'يُحدد قريباً')
+zoom_link = str(st.session_state.get('zoom_link', '')).strip()
 
-with st.expander("🎥 حصص الشرح المباشر التفاعلية (Zoom)", expanded=True):
-    zoom_time = st.session_state.get('zoom_time', 'يُحدد قريباً')
-    zoom_link = str(st.session_state.get('zoom_link', '')).strip()
-    
-    st.info(f"📅 **موعد الحصة المباشرة القادمة:** {zoom_time}")
-    if zoom_link.startswith("http"):
-        st.link_button("📹 اضغط هنا للدخول إلى حصة زووم الآن", zoom_link, use_container_width=True)
-    else:
-        st.warning("⏳ سيتم تفعيل زرار الدخول المباشر للحصة قبل الموعد بـ 10 دقائق.")
+if zoom_link.startswith("http"):
+    st.markdown(f"""
+    <div style="background: linear-gradient(135deg, #0288d1 0%, #01579b 100%); padding: 18px; border-radius: 12px; text-align: center; margin-bottom: 15px; border: 2px solid #81d4fa;">
+        <div style="color: #ffffff; font-size: 18px; font-weight: 700; margin-bottom: 10px;">
+            🎥 حصص الشرح المباشر (Zoom) &nbsp;|&nbsp; 📅 الموعد: {zoom_time}
+        </div>
+        <a href="{zoom_link}" target="_blank" style="background-color: #ffca28; color: #000000 !important; padding: 10px 25px; border-radius: 8px; text-decoration: none; font-weight: 800; font-size: 17px; display: inline-block;">
+            📹 اضغط هنا للدخول إلى حصة زووم الآن
+        </a>
+    </div>
+    """, unsafe_allow_html=True)
+else:
+    st.info(f"📅 **موعد الحصة المباشرة القادمة:** {zoom_time} (سيتم تفعيل الرابط قبل الحصة بـ 10 دقائق)")
+
 
 st.divider()
 
